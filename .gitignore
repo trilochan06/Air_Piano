@@ -1,0 +1,13 @@
+# Self-hosted MediaPipe runtime + model (npm run vendor).
+# ~26 MB of binaries; the app falls back to public CDNs without them.
+vendor/
+models/
+.vendor-tmp/
+
+node_modules/
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tgz

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#07070f" />
+<meta name="description" content="Air Piano — play music in mid-air with your hands. A webcam gesture synth with themeable reactive visuals, loop station and clip recorder." />
+<title>Air Piano · play the air</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8E%B9%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="preconnect" href="https://storage.googleapis.com" />
+<link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+
+<div id="app">
+  <!-- hidden camera source; everything is painted onto the canvas -->
+  <video id="cam" playsinline autoplay muted aria-hidden="true"></video>
+  <canvas id="stage" aria-label="Air Piano performance stage"></canvas>
+
+  <!-- ————— top bar ————— -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">Air<em>Piano</em></span>
+    </div>
+
+    <nav class="modes" id="modes" aria-label="Instrument mode">
+      <button class="chip is-active" data-mode="keys"><span>🎹</span>Keys</button>
+      <button class="chip" data-mode="harp"><span>🎻</span>Harp</button>
+      <button class="chip" data-mode="theremin"><span>🌊</span>Theremin</button>
+      <button class="chip" data-mode="drums"><span>🥁</span>Drums</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btnMute" title="Mute (P)" aria-label="Mute">🔊</button>
+      <button class="icon-btn" id="btnFullscreen" title="Fullscreen (L)" aria-label="Fullscreen">⛶</button>
+      <button class="icon-btn accent" id="btnPanel" title="Controls (O)" aria-label="Open controls">⚙</button>
+    </div>
+  </header>
+
+  <!-- ————— heads-up display ————— -->
+  <div class="hud" id="hud">
+    <div class="hud-item"><b id="hudNote">—</b><small>note</small></div>
+    <div class="hud-item"><b id="hudGesture">—</b><small>gesture</small></div>
+    <div class="hud-item"><b id="hudHands">0</b><small>hands</small></div>
+    <div class="hud-item"><b id="hudFps">0</b><small>fps</small></div>
+  </div>
+
+  <div class="rec-flag" id="recFlag" hidden><i></i><span id="recFlagText">REC</span></div>
+
+  <!-- ————— control panel ————— -->
+  <aside class="panel" id="panel" aria-label="Controls">
+    <div class="panel-grip" id="panelGrip"><span></span></div>
+
+    <div class="panel-tabs" role="tablist">
+      <button class="ptab is-active" data-tab="look" role="tab">Look</button>
+      <button class="ptab" data-tab="sound" role="tab">Sound</button>
+      <button class="ptab" data-tab="play" role="tab">Play</button>
+      <button class="ptab" data-tab="help" role="tab">Guide</button>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ——— LOOK ——— -->
+      <section class="pane is-active" data-pane="look">
+        <h3>Background theme</h3>
+        <div class="swatches" id="themeSwatches"></div>
+
+        <h3>Custom colours</h3>
+        <div class="color-row">
+          <label class="color-pick"><input type="color" id="colA" value="#120b2e" /><span>Base</span></label>
+          <label class="color-pick"><input type="color" id="colB" value="#2b0f4d" /><span>Deep</span></label>
+          <label class="color-pick"><input type="color" id="colC" value="#ff7a45" /><span>Accent</span></label>
+          <label class="color-pick"><input type="color" id="colD" value="#3ddad7" /><span>Accent 2</span></label>
+        </div>
+        <button class="btn ghost sm" id="btnRandomTheme">🎲 Surprise me</button>
+
+        <h3>Background motion</h3>
+        <div class="seg" id="bgStyle">
+          <button data-bg="aurora" class="is-active">Aurora</button>
+          <button data-bg="gradient">Gradient</button>
+          <button data-bg="stars">Starfield</button>
+          <button data-bg="grid">Grid</button>
+          <button data-bg="solid">Solid</button>
+        </div>
+
+        <label class="row"><span>Camera opacity</span>
+          <input type="range" id="camOpacity" min="0" max="100" value="62" /></label>
+        <label class="row"><span>Audio reactivity</span>
+          <input type="range" id="reactivity" min="0" max="100" value="70" /></label>
+
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="tglSkeleton" checked /><i></i><span>Hand skeleton</span></label>
+          <label class="switch"><input type="checkbox" id="tglTrails" checked /><i></i><span>Finger trails</span></label>
+          <label class="switch"><input type="checkbox" id="tglWave" checked /><i></i><span>Waveform ribbon</span></label>
+          <label class="switch"><input type="checkbox" id="tglSpectrum" checked /><i></i><span>Spectrum</span></label>
+          <label class="switch"><input type="checkbox" id="tglMirror" checked /><i></i><span>Mirror camera</span></label>
+          <label class="switch"><input type="checkbox" id="tglCam" checked /><i></i><span>Show camera</span></label>
+        </div>
+      </section>
+
+      <!-- ——— SOUND ——— -->
+      <section class="pane" data-pane="sound">
+        <h3>Key &amp; scale</h3>
+        <div class="grid2">
+          <label class="row col"><span>Root</span><select id="selRoot"></select></label>
+          <label class="row col"><span>Scale</span><select id="selScale"></select></label>
+          <label class="row col"><span>Octave</span><select id="selOctave"></select></label>
+          <label class="row col"><span>Range</span><select id="selRange"></select></label>
+        </div>
+
+        <h3>Timbre</h3>
+        <div class="seg" id="waveSeg">
+          <button data-wave="sine">Sine</button>
+          <button data-wave="triangle">Tri</button>
+          <button data-wave="square">Square</button>
+          <button data-wave="sawtooth" class="is-active">Saw</button>
+          <button data-wave="super">Super</button>
+        </div>
+        <label class="switch wide"><input type="checkbox" id="tglGestureWave" checked /><i></i>
+          <span>Fingers morph the waveform</span></label>
+
+        <label class="row"><span>Attack</span><input type="range" id="rngAttack" min="1" max="100" value="6" /></label>
+        <label class="row"><span>Release</span><input type="range" id="rngRelease" min="2" max="100" value="34" /></label>
+        <label class="row"><span>Brightness</span><input type="range" id="rngCutoff" min="5" max="100" value="62" /></label>
+        <label class="row"><span>Resonance</span><input type="range" id="rngRes" min="0" max="100" value="22" /></label>
+        <label class="row"><span>Reverb</span><input type="range" id="rngReverb" min="0" max="100" value="34" /></label>
+        <label class="row"><span>Echo</span><input type="range" id="rngDelay" min="0" max="100" value="22" /></label>
+        <label class="row"><span>Volume</span><input type="range" id="rngVolume" min="0" max="100" value="80" /></label>
+      </section>
+
+      <!-- ——— PLAY ——— -->
+      <section class="pane" data-pane="play">
+        <h3>Loop station</h3>
+        <div class="btn-row">
+          <button class="btn" id="btnLoopRec">⏺ Record</button>
+          <button class="btn ghost" id="btnLoopPlay">▶ Play</button>
+          <button class="btn ghost" id="btnLoopClear">✕ Clear</button>
+        </div>
+        <p class="hint" id="loopInfo">Empty · 4 bars</p>
+        <label class="switch wide"><input type="checkbox" id="tglGhost" checked /><i></i>
+          <span>Ghost hands replay</span></label>
+
+        <h3>Tempo</h3>
+        <label class="row"><span>BPM <b id="bpmVal">96</b></span>
+          <input type="range" id="rngBpm" min="50" max="180" value="96" /></label>
+        <div class="btn-row">
+          <label class="switch"><input type="checkbox" id="tglMetro" /><i></i><span>Metronome</span></label>
+          <label class="switch"><input type="checkbox" id="tglQuantize" /><i></i><span>Quantize</span></label>
+        </div>
+
+        <h3>Play style</h3>
+        <label class="switch wide"><input type="checkbox" id="tglChords" /><i></i>
+          <span>Chord mode — one finger, whole chord</span></label>
+        <label class="switch wide"><input type="checkbox" id="tglArp" /><i></i>
+          <span>Arpeggiator</span></label>
+        <label class="switch wide"><input type="checkbox" id="tglKeyboard" /><i></i>
+          <span>Keyboard fallback (no camera needed)</span></label>
+
+        <h3>Capture</h3>
+        <div class="btn-row">
+          <button class="btn" id="btnClip">⏺ Record clip</button>
+          <button class="btn ghost" id="btnPoster">📸 Save poster</button>
+        </div>
+        <p class="hint">Clip records the audio you play. Poster saves the current frame as a PNG.</p>
+      </section>
+
+      <!-- ——— GUIDE ——— -->
+      <section class="pane" data-pane="help">
+        <h3>How to play</h3>
+        <ol class="guide">
+          <li><b>Keys</b> — the bottom of the screen is a keyboard. Drop a fingertip onto a key to sound it, lift to release. Both hands work independently.</li>
+          <li><b>Harp</b> — vertical strings fill the screen. Sweep a hand across them to pluck; faster sweeps play louder.</li>
+          <li><b>Theremin</b> — no keys at all. Left-to-right is pitch, up-and-down is volume. Pinch to add vibrato.</li>
+          <li><b>Drums</b> — four pads. Punch downward into a pad to hit it; the harder the motion, the harder the hit.</li>
+        </ol>
+
+        <h3>Gestures</h3>
+        <ul class="gestures">
+          <li><span>☝️</span><b>1 finger</b>Sine — soft and round</li>
+          <li><span>✌️</span><b>2 fingers</b>Triangle — hollow</li>
+          <li><span>🤟</span><b>3 fingers</b>Square — buzzy</li>
+          <li><span>🖖</span><b>4 fingers</b>Saw — bright</li>
+          <li><span>🖐️</span><b>5 fingers</b>Supersaw — huge</li>
+          <li><span>🤏</span><b>Pinch</b>Vibrato / pitch bend</li>
+          <li><span>✊</span><b>Fist</b>Silence everything</li>
+        </ul>
+
+        <h3>Keyboard</h3>
+        <p class="hint">With <b>keyboard fallback</b> on, the rows <kbd>Z</kbd>…<kbd>,</kbd>, <kbd>A</kbd>…<kbd>K</kbd> and <kbd>Q</kbd>…<kbd>I</kbd> play three octaves of the current scale — no camera needed.</p>
+        <p class="hint"><kbd>1</kbd>–<kbd>4</kbd> switch instrument · <kbd>O</kbd> controls · <kbd>P</kbd> mute · <kbd>L</kbd> fullscreen · <kbd>0</kbd> loop record · <kbd>Space</kbd> loop play · <kbd>Esc</kbd> close panel.</p>
+
+        <h3>Privacy</h3>
+        <p class="hint">Everything runs in your browser. The camera feed never leaves your device — there is no server and nothing is uploaded.</p>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ————— start overlay ————— -->
+  <section class="overlay" id="overlay">
+    <div class="overlay-card">
+      <div class="hero-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <h1>Air<em>Piano</em></h1>
+      <p class="tagline">Play music in mid&#8209;air. Your webcam watches your hands, your hands play the synth — nothing leaves your device.</p>
+
+      <ul class="feature-bullets">
+        <li>🎹 Four instruments</li>
+        <li>🎨 Themeable reactive visuals</li>
+        <li>🔁 Loop station</li>
+        <li>🎙 Clip recorder</li>
+      </ul>
+
+      <div class="overlay-actions">
+        <button class="btn big" id="btnStart">Enable camera &amp; play</button>
+        <button class="btn ghost" id="btnStartKeys">Use keyboard instead</button>
+      </div>
+      <p class="hint" id="startHint">Chrome, Edge, Safari and Firefox on desktop or mobile. Headphones recommended.</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

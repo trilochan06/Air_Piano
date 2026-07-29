@@ -1,0 +1,22 @@
+{
+  "name": "air-piano",
+  "version": "1.0.0",
+  "description": "Play music in mid-air — a webcam gesture synth with themeable, audio-reactive visuals, a loop station and a clip recorder. No build step, no server, no uploads.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve@14 -l 5173 .",
+    "dev": "npx --yes serve@14 -l 5173 .",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "keywords": [
+    "webaudio",
+    "mediapipe",
+    "hand-tracking",
+    "gesture",
+    "synthesizer",
+    "creative-coding",
+    "canvas"
+  ],
+  "license": "MIT"
+}
